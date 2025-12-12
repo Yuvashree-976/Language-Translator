@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌍 Advanced Language Translator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <!-- Background Animation -->
+  <div class="bg-animation">
+    <div class="gradient-orb orb-1"></div>
+    <div class="gradient-orb orb-2"></div>
+    <div class="gradient-orb orb-3"></div>
+  </div>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-content">
+        <h1 class="title">
+          <i class="fas fa-globe"></i> Language Translator
+        </h1>
+        <p class="subtitle">Translate between 30+ languages with AI-powered accuracy</p>
+      </div>
+      <div class="header-stats">
+        <div class="stat-item">
+          <i class="fas fa-language"></i>
+          <span id="langCount">30+</span>
+          <small>Languages</small>
+        </div>
+        <div class="stat-item">
+          <i class="fas fa-bolt"></i>
+          <span id="translationCount">0</span>
+          <small>Translations</small>
+        </div>
+      </div>
+    </header>
+
+    <!-- Language Selector -->
+    <div class="lang-selector">
+      <div class="lang-group">
+        <label><i class="fas fa-language"></i> From</label>
+        <div class="select-wrapper">
+          <select id="fromLang" class="lang-select">
+            {% for code, name in languages.items() %}
+            <option value="{{ code }}" {% if code == 'auto' %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+          <i class="fas fa-chevron-down select-icon"></i>
+        </div>
+      </div>
+
+      <button id="swapBtn" class="swap-btn" title="Swap Languages">
+        <i class="fas fa-exchange-alt"></i>
+      </button>
+
+      <div class="lang-group">
+        <label><i class="fas fa-language"></i> To</label>
+        <div class="select-wrapper">
+          <select id="toLang" class="lang-select">
+            {% for code, name in languages.items() %}
+            {% if code != 'auto' %}
+            <option value="{{ code }}" {% if code == 'hi' %}selected{% endif %}>{{ name }}</option>
+            {% endif %}
+            {% endfor %}
+          </select>
+          <i class="fas fa-chevron-down select-icon"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Translation Boxes -->
+    <div class="translation-area">
+      <!-- Source Text -->
+      <div class="text-box source-box">
+        <div class="box-header">
+          <h3><i class="fas fa-pen"></i> Source Text</h3>
+          <span class="char-count"><span id="sourceCount">0</span> / 5000</span>
+        </div>
+        <textarea 
+          id="inputText" 
+          class="text-area" 
+          maxlength="5000" 
+          placeholder="Type or paste your text here..."
+          spellcheck="true"></textarea>
+        
+        <div class="action-bar">
+          <button onclick="clearSource()" class="action-btn" title="Clear">
+            <i class="fas fa-times"></i> Clear
+          </button>
+          <button onclick="speakSource()" class="action-btn" title="Listen">
+            <i class="fas fa-volume-up"></i> Speak
+          </button>
+          <button onclick="copySource()" class="action-btn" title="Copy">
+            <i class="fas fa-copy"></i> Copy
+          </button>
+        </div>
+        <div id="sourceAudio" class="audio-player"></div>
+      </div>
+
+      <!-- Translate Button -->
+      <div class="translate-btn-container">
+        <button id="translateBtn" class="translate-btn" onclick="translateText()">
+          <i class="fas fa-language"></i>
+          <span>Translate</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+
+      <!-- Output Text -->
+      <div class="text-box output-box">
+        <div class="box-header">
+          <h3><i class="fas fa-check-circle"></i> Translation</h3>
+          <span class="char-count"><span id="outputCount">0</span> chars</span>
+        </div>
+        <textarea 
+          id="outputText" 
+          class="text-area" 
+          readonly 
+          placeholder="Translation will appear here..."></textarea>
+        
+        <div class="action-bar">
+          <button onclick="clearOutput()" class="action-btn" title="Clear">
+            <i class="fas fa-times"></i> Clear
+          </button>
+          <button onclick="speakText()" class="action-btn" title="Listen">
+            <i class="fas fa-volume-up"></i> Speak
+          </button>
+          <button onclick="copyOutput()" class="action-btn" title="Copy">
+            <i class="fas fa-copy"></i> Copy
+          </button>
+          <button onclick="downloadTranslation()" class="action-btn" title="Download">
+            <i class="fas fa-download"></i> Download
+          </button>
+        </div>
+        <div id="outputAudio" class="audio-player"></div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <button onclick="toggleHistory()" class="quick-btn">
+        <i class="fas fa-history"></i> History
+      </button>
+      <button onclick="toggleTheme()" class="quick-btn">
+        <i class="fas fa-moon"></i> Theme
+      </button>
+      <button onclick="shareTranslation()" class="quick-btn">
+        <i class="fas fa-share-alt"></i> Share
+      </button>
+    </div>
+
+    <!-- History Panel -->
+    <div id="historyPanel" class="history-panel" style="display: none;">
+      <div class="history-header">
+        <h3><i class="fas fa-history"></i> Translation History</h3>
+        <button onclick="toggleHistory()" class="close-btn">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="historyContent" class="history-content">
+        <p class="empty-state">No translation history yet</p>
+      </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div id="statusMessage" class="status-message">
+        <i class="fas fa-info-circle"></i> Ready to translate
+      </div>
+      <div class="loading-indicator" id="loadingIndicator" style="display: none;">
+        <div class="spinner"></div>
+        <span>Translating...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
